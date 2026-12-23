@@ -1,6 +1,9 @@
 require('dotenv').config({ quiet: true });
 const express = require('express');
 const actors = require('./actors');
+const users = require('./users');
+const orders = require('./orders');
+const payments = require('./payments');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -13,13 +16,13 @@ app.use(express.json({
         }
     }
 }));
-
 app.get('/health', (req, res) => {
     res.json({ status: 'ok' });
 });
-
 app.use('/api/eval', actors);
-
+app.use('/api/auth', users);
+app.use('/api/orders', orders);
+app.use('/api/payments', payments);
 app.use((err, req, res, next) => {
     if (err.type === 'entity.parse.failed') {
         return res.status(400).json({ error: 'Invalid JSON' });
@@ -27,7 +30,10 @@ app.use((err, req, res, next) => {
     console.error(err.code || err.name);
     res.status(500).json({ error: 'Internal server error' });
 });
-
-app.listen(PORT, () => {
+app.listen(PORT, (err) => {
+    if (err) {
+        console.error('Server failed:', err.code || err.message);
+        process.exit(1);
+    }
     console.log('Server running on port ' + PORT);
 });
