@@ -4,8 +4,8 @@ const actors = require('./actors');
 const users = require('./users');
 const orders = require('./orders');
 const payments = require('./payments');
-
 const riders = require('./riders');
+const { startDispatchWorker } = require('./dispatch');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -39,4 +39,5 @@ app.listen(PORT, (err) => {
         process.exit(1);
     }
     console.log('Server running on port ' + PORT);
+    startDispatchWorker();
 });

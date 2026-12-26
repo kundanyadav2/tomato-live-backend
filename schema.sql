@@ -68,3 +68,28 @@ WHERE lat IS NOT NULL AND lng IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS riders_last_seen_idx
 ON riders (last_seen_at);
+
+CREATE TABLE IF NOT EXISTS dispatch_jobs (
+  order_id UUID PRIMARY KEY REFERENCES orders(id) ON DELETE CASCADE,
+  run_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS dispatch_jobs_due_idx
+ON dispatch_jobs(run_at);
+
+CREATE OR REPLACE FUNCTION enqueue_ready_order()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.status = 'READY' AND NEW.rider_id IS NULL
+     AND OLD.status IS DISTINCT FROM NEW.status THEN
+    INSERT INTO dispatch_jobs(order_id)
+    VALUES (NEW.id) ON CONFLICT (order_id) DO NOTHING;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS enqueue_ready_order_trigger ON orders;
+CREATE TRIGGER enqueue_ready_order_trigger
+AFTER UPDATE OF status ON orders
+FOR EACH ROW EXECUTE FUNCTION enqueue_ready_order();
