@@ -7,6 +7,7 @@ const payments = require('./payments');
 const riders = require('./riders');
 const { startDispatchWorker } = require('./dispatch');
 const tracking = require('./tracking');
+const support = require('./support');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -27,6 +28,7 @@ app.use('/api/auth', users);
 app.use('/api/orders', tracking);
 app.use('/api/orders', orders);
 app.use('/api/payments', payments);
+app.use('/api/support', support);
 app.use('/api/riders', riders);
 app.use((err, req, res, next) => {
     if (err.type === 'entity.parse.failed') {
