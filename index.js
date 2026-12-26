@@ -5,6 +5,8 @@ const users = require('./users');
 const orders = require('./orders');
 const payments = require('./payments');
 
+const riders = require('./riders');
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -23,6 +25,7 @@ app.use('/api/eval', actors);
 app.use('/api/auth', users);
 app.use('/api/orders', orders);
 app.use('/api/payments', payments);
+app.use('/api/riders', riders);
 app.use((err, req, res, next) => {
     if (err.type === 'entity.parse.failed') {
         return res.status(400).json({ error: 'Invalid JSON' });
