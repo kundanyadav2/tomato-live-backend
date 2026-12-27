@@ -1,0 +1,80 @@
+# Tomato Live – Order Dispatch and Live Tracking Backend
+
+A food delivery backend built with Node.js, Express, PostgreSQL and PostGIS.
+
+## Features
+
+- JWT authentication and role-based access for customers, restaurants and riders.
+- Order lifecycle validation and idempotent order creation.
+- Signed mock payment webhooks with replay protection.
+- Rider location updates, nearest-rider search and 60-second offline detection.
+- Asynchronous dispatch with 30-second offers, retry and atomic rider assignment.
+- Live order tracking and estimated arrival time through Server-Sent Events (SSE).
+- Gemini-powered support using authorized database order facts and delay classification.
+- Interactive OpenAPI documentation at /docs.
+
+## Technology stack
+
+Node.js, Express, PostgreSQL, PostGIS, JWT, SSE, Gemini API, Swagger UI.
+
+## Local setup
+
+1. Clone this repository and install dependencies using `npm ci`.
+2. Copy `.env.example` to a private `.env` file and configure the environment variables.
+3. Use a PostgreSQL database with PostGIS support.
+4. Apply the database schema using this command:
+
+   `node -e "const db=require('./db'); db.query(require('fs').readFileSync('schema.sql','utf8')).then(()=>console.log('Schema updated successfully')).catch(e=>{console.error(e.message);process.exitCode=1}).finally(()=>db.end())"`
+
+5. Start the backend using `npm start`.
+6. Open http://localhost:3000/docs for interactive API documentation.
+
+Never commit real database URLs, JWT secrets, payment secrets or API keys. The evaluation actor endpoint is enabled only through EVAL_ENABLED.
+
+## Main API endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | /health | Server health |
+| POST | /api/auth/register | Register customer |
+| POST | /api/auth/login | Get JWT |
+| GET | /api/auth/me | Current user |
+| POST | /api/eval/actors | Generate test actors when enabled |
+| POST | /api/orders | Create order with Idempotency-Key |
+| GET | /api/orders/:id | Read authorized order |
+| POST | /api/orders/:id/status | Change order status |
+| POST | /api/payments/webhook | Verify signed mock payment |
+| POST | /api/riders/:id/location | Update rider coordinates |
+| GET | /api/riders/:id/offers | List active offers |
+| POST | /api/riders/:id/offers/:offerId/accept | Accept valid offer |
+| GET | /api/orders/:id/track | Live SSE tracking |
+| POST | /api/support/ask | Order support |
+| GET | /docs | Swagger UI |
+
+## Order and dispatch flow
+
+PLACED → successful payment → ACCEPTED → READY → rider offer → rider assignment → PICKED_UP → DELIVERED.
+
+Illegal transitions are rejected. A READY order is queued for background dispatch. PostgreSQL row locks protect order assignment and rider capacity. A rider who has not sent a location update for 60 seconds is excluded from nearest-rider search. An unaccepted offer expires after 30 seconds, allowing another rider to be tried.
+
+## Testing
+
+Start the backend in one terminal and run the following in a separate terminal against a dedicated test database with EVAL_ENABLED=true:
+
+- `node test-payment.js`
+- `node test-location.js`
+- `node test-rider-search.js`
+- `node test-dispatch.js`
+- `node test-tracking.js`
+- `node test-support.js`
+
+These local tests cover payment integrity, location updates, rider selection, dispatch acceptance and expiry, SSE tracking, and AI support authorization. Gemini credentials are required for the AI integration test.
+
+## Design notes
+
+- PostgreSQL is the source of truth. PostGIS is used for spatial indexing and distance queries.
+- Persistent PostgreSQL dispatch jobs avoid a separate message broker.
+- ETA is an approximation based on distance and estimated speed, not road traffic.
+- AI support receives limited order facts rather than personal customer details. A database-based fallback is available when the model cannot respond.
+
+See ARCHITECTURE.md for the system design, and /docs for the interactive API contract.
