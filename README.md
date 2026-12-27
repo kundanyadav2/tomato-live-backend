@@ -78,3 +78,30 @@ These local tests cover payment integrity, location updates, rider selection, di
 - AI support receives limited order facts rather than personal customer details. A database-based fallback is available when the model cannot respond.
 
 See ARCHITECTURE.md for the system design, and /docs for the interactive API contract.
+
+
+## Live deployment
+
+- Base URL: https://tomato-live-backend-crog.onrender.com
+- Health: https://tomato-live-backend-crog.onrender.com/health
+- Swagger UI: https://tomato-live-backend-crog.onrender.com/docs/
+
+The backend is hosted on Render with a separate PostgreSQL evaluation database on Neon. Render Free can take approximately one minute to wake after inactivity. The database and dispatch jobs persist across server restarts.
+
+## Live verification
+
+On 27 December 2026, all seven live integration checks passed against the deployed backend:
+
+1. Health and OpenAPI
+2. Order idempotency and access control
+3. Forged/replayed webhook rejection and payment gating
+4. Gemini tool call and support authorization
+5. Nearest-rider dispatch and simultaneous acceptance
+6. Rider capacity across two orders
+7. SSE rider movement, ETA updates and delivered status
+
+To rerun with the appropriate private payment test secret configured locally:
+
+`node test-live.js https://tomato-live-backend-crog.onrender.com`
+
+Tests create synthetic actors and orders; run them against an isolated evaluation database. The live integration test is not a high-load benchmark.
