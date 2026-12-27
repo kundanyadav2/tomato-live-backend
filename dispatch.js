@@ -65,13 +65,33 @@ async function dispatchOne() {
   }
 }
 
-function startDispatchWorker() {
-  async function loop() {
-    try { await dispatchOne(); }
-    catch (error) { console.error('Dispatch:', error.code || error.message); }
-    setTimeout(loop, 250);
+let activeUntil = 0;
+let activeWorkers = 0;
+
+function kickDispatchWorker() {
+  // 60 seconds online window + 30 seconds offer expiry + buffer.
+  activeUntil = Date.now() + 95000;
+  while (activeWorkers < 4) {
+    activeWorkers++;
+    runDispatchLoop();
   }
-  for (let i = 0; i < 4; i++) loop();
 }
 
-module.exports = { startDispatchWorker };
+async function runDispatchLoop() {
+  if (Date.now() >= activeUntil) {
+    activeWorkers--;
+    return;
+  }
+  try {
+    await dispatchOne();
+  } catch (error) {
+    console.error('Dispatch:', error.code || error.message);
+  }
+  setTimeout(runDispatchLoop, 250);
+}
+
+function startDispatchWorker() {
+  kickDispatchWorker();
+}
+
+module.exports = { startDispatchWorker, kickDispatchWorker };

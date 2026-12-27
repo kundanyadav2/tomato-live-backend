@@ -5,7 +5,7 @@ const users = require('./users');
 const orders = require('./orders');
 const payments = require('./payments');
 const riders = require('./riders');
-const { startDispatchWorker } = require('./dispatch');
+const { startDispatchWorker, kickDispatchWorker } = require('./dispatch');
 const tracking = require('./tracking');
 const support = require('./support');
 const docs = require('./docs');
@@ -21,6 +21,23 @@ app.use(express.json({
         }
     }
 }));
+app.use((req, res, next) => {
+  const path = req.originalUrl.split('?')[0];
+  const relevant =
+    path === '/api/eval/actors' ||
+    (path.startsWith('/api/orders/') && path.endsWith('/status')) ||
+    (path.startsWith('/api/riders/') &&
+      (path.endsWith('/location') || path.endsWith('/accept')));
+
+  if (req.method === 'POST' && relevant) {
+    res.once('finish', () => {
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        kickDispatchWorker();
+      }
+    });
+  }
+  next();
+});
 app.get('/health', (req, res) => {
     res.json({ status: 'ok' });
 });
