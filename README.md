@@ -105,3 +105,28 @@ To rerun with the appropriate private payment test secret configured locally:
 `node test-live.js https://tomato-live-backend-crog.onrender.com`
 
 Tests create synthetic actors and orders; run them against an isolated evaluation database. The live integration test is not a high-load benchmark.
+
+
+## Test logins and evaluation actors
+
+No shared personal credentials or hard-coded passwords are required. For customer registration, use POST /api/auth/register with a unique synthetic email and a test password, then log in through POST /api/auth/login.
+
+For evaluation, POST /api/eval/actors creates fresh customer, restaurant and rider test identities and returns their IDs and JWTs. This is available on the deployed assessment instance.
+
+Example request body:
+
+    {"riders":2,"restaurants":1,"customers":2,"near":{"lat":28.61,"lng":77.23},"rider_capacity":1}
+
+In Swagger UI, use the Authorize button to enter the relevant actor's JWT. Use the returned actor IDs in subsequent requests. Send signed payment events using the evaluator's configured webhook secret; never publish that secret. For a complete synthetic flow, see test-live.js.
+
+## Feature status
+
+- Authentication, order state transitions and idempotency: implemented and tested.
+- Signed mock payment and replay protection: implemented and tested.
+- Rider location, proximity search and offline filtering: implemented and tested.
+- Async dispatch, offer expiry and atomic acceptance: implemented and tested locally; dispatch and capacity verified live.
+- SSE tracking and ETA: implemented and tested live.
+- Gemini grounded support and delay classification: implemented and tested live.
+- Deployment and OpenAPI documentation: live and accessible without signing in.
+
+The optional large-scale performance benchmark is not claimed as completed. See [AI_USAGE.md](AI_USAGE.md) for AI assistance and verification details.
